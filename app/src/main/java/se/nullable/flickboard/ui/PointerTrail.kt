@@ -51,10 +51,20 @@ sealed interface PointerTrailState {
         fun removeTrail(trail: Trail) {
             _activeTrails.remove(trail)
         }
+        fun clearInactiveTrails() {
+            for (trail in activeTrails) {
+                if (!trail.isActive) {
+                    removeTrail(trail)
+                }
+            }
+        }
 
         inner class ForKey(val keyPosition: Offset) {
-            fun onDown(): Trail = newTrail(keyPosition)
-                .also(_activeTrails::add)
+            fun onDown(): Trail = run {
+                clearInactiveTrails()
+                newTrail(keyPosition)
+                    .also(_activeTrails::add)
+            }
 
             // silly hack, equals/etc can't see other's
             // outer class but we still want to keep it
