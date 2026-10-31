@@ -165,24 +165,22 @@ fun Key(
             awaitEachConcurrentGesture { readyForNext ->
                 val down = awaitAnyDown().also { it.consume() }
                 readyForNext()
+                onGestureStart()
                 awaitGesture(
                     down = down,
-                    swipeThreshold = { swipeThreshold.value.dp },
-                    fastSwipeThreshold = { fastSwipeThreshold.value.dp },
-                    longSwipeThreshold = {
-                        when {
-                            enableLongSwipes.value -> longSwipeThreshold.value
-                            else -> Float.POSITIVE_INFINITY
-                        }
+                    swipeThreshold = swipeThreshold.value.dp,
+                    fastSwipeThreshold = fastSwipeThreshold.value.dp,
+                    longSwipeThreshold = when {
+                        enableLongSwipes.value -> longSwipeThreshold.value
+                        else -> Float.POSITIVE_INFINITY
                     },
-                    longHoldThresholdMillis = { longHoldThresholdMillis.value },
-                    circleJaggednessThreshold = { circleJaggednessThreshold.value },
-                    circleDiscontinuityThreshold = { circleDiscontinuityThreshold.value },
-                    circleAngleThreshold = { circleAngleThreshold.value },
-                    gestureRecognizer = { gestureRecognizer.value },
+                    longHoldThresholdMillis = longHoldThresholdMillis.value,
+                    circleJaggednessThreshold = circleJaggednessThreshold.value,
+                    circleDiscontinuityThreshold = circleDiscontinuityThreshold.value,
+                    circleAngleThreshold = circleAngleThreshold.value,
+                    gestureRecognizer = gestureRecognizer.value,
                     fastActions = key.fastActions.takeIf { enableFastActions.value && allowFastActions }
                         ?: emptyMap(),
-                    onGestureStart = ::onGestureStart,
                     onFastAction = { action ->
                         handleAction(
                             action,
@@ -190,11 +188,11 @@ fun Key(
                             isFast = true,
                         )
                     },
-                    trailState = trailState,
+                    trailState = trailState.value,
                     gestureLibrary = { gestureLibrary.value.value },
-                    dropLastGesturePoint = { dropLastGesturePoint.value },
-                    ignoreJumpsLongerThanPx = { ignoreJumpsLongerThanPx.value },
-                    flicksMustBeLongerThanSeconds = { flicksMustBeLongerThanSeconds.value },
+                    dropLastGesturePoint = dropLastGesturePoint.value,
+                    ignoreJumpsLongerThanPx = ignoreJumpsLongerThanPx.value,
+                    flicksMustBeLongerThanSeconds = flicksMustBeLongerThanSeconds.value,
                 )?.let { gesture ->
                     Trace.beginSection("Key.onClick")
                     val flick =
@@ -400,29 +398,27 @@ private suspend fun AwaitPointerEventScope.awaitAnyDown(): PointerInputChange {
     }
 }
 
-private suspend inline fun AwaitPointerEventScope.awaitGesture(
+private suspend fun AwaitPointerEventScope.awaitGesture(
     down: PointerInputChange,
-    swipeThreshold: () -> Dp,
-    fastSwipeThreshold: () -> Dp,
-    longSwipeThreshold: () -> Float,
-    longHoldThresholdMillis: () -> Float,
-    circleJaggednessThreshold: () -> Float,
-    circleDiscontinuityThreshold: () -> Float,
-    circleAngleThreshold: () -> Float,
-    gestureRecognizer: () -> GestureRecognizer,
+    swipeThreshold: Dp,
+    fastSwipeThreshold: Dp,
+    longSwipeThreshold: Float,
+    longHoldThresholdMillis: Float,
+    circleJaggednessThreshold: Float,
+    circleDiscontinuityThreshold: Float,
+    circleAngleThreshold: Float,
+    gestureRecognizer: GestureRecognizer,
     fastActions: Map<Direction, Action>,
-    onGestureStart: () -> Unit,
     onFastAction: (Action) -> Boolean,
-    // Passed as state to ensure that it's only grabbed once we have a down event
-    trailState: State<PointerTrailState.TrailRegistry<*>.ForKey?>,
-    gestureLibrary: () -> GestureLibrary?,
-    dropLastGesturePoint: () -> Boolean,
-    ignoreJumpsLongerThanPx: () -> Float,
-    flicksMustBeLongerThanSeconds: () -> Float,
+    trailState: PointerTrailState.TrailRegistry<*>.ForKey?,
+    // GestureLibrary isn't available on all platforms, so only grab it lazily
+    gestureLibrary: () -> GestureLibrary,
+    dropLastGesturePoint: Boolean,
+    ignoreJumpsLongerThanPx: Float,
+    flicksMustBeLongerThanSeconds: Float,
 ): Gesture? {
-    onGestureStart()
     val gestureStartedAtNanos = System.nanoTime()
-    val trail = trailState.value?.onDown()
+    val trail = trailState?.onDown()
     var isDragging = false
     var canBeFastAction = fastActions.isNotEmpty()
     var fastActionBegan = false
@@ -434,9 +430,9 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
     var mostExtremeDistanceFromDownSquared = 0F
     var fastActionTraveled = Offset(0F, 0F)
     // cache squared slops to avoid having to take square roots
-    val swipeSlopSquared = swipeThreshold().toPx().pow(2)
-    val fastSwipeSlopSquared = fastSwipeThreshold().toPx().pow(2)
-    val longSwipeSlopSquared = longSwipeThreshold().pow(2)
+    val swipeSlopSquared = swipeThreshold.toPx().pow(2)
+    val fastSwipeSlopSquared = fastSwipeThreshold.toPx().pow(2)
+    val longSwipeSlopSquared = longSwipeThreshold.pow(2)
     while (true) {
         val event: PointerEvent =
             when {
@@ -444,7 +440,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                 else -> {
                     // initial check: wait for touch slop (indicating a drag),
                     // release (indicating a tap), or timeout (indicating a long hold)
-                    val event = withTimeoutOrNull(longHoldThresholdMillis().toLong()) {
+                    val event = withTimeoutOrNull(longHoldThresholdMillis.toLong()) {
                         while (true) {
                             val event = awaitPointerEvent()
                             for (change in event.changes) {
@@ -502,11 +498,11 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
             }
             var ignoreCurrentChangePosition = false
             if (change.changedToDown()
-                || change.positionChange().getDistance() > ignoreJumpsLongerThanPx()
+                || change.positionChange().getDistance() > ignoreJumpsLongerThanPx
             ) {
                 ignoreCurrentChangePosition = true
             }
-            if (dropLastGesturePoint() && change.changedToUp()) {
+            if (dropLastGesturePoint && change.changedToUp()) {
                 ignoreCurrentChangePosition = true
             }
             if (ignoreCurrentChangePosition) {
@@ -533,11 +529,11 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                 }
                 if (!isDragging ||
                     System.nanoTime() - gestureStartedAtNanos <
-                    flicksMustBeLongerThanSeconds() * 10.toDouble().pow(9)
+                    flicksMustBeLongerThanSeconds * 10.toDouble().pow(9)
                 ) {
                     return Gesture.Tap
                 }
-                when (gestureRecognizer()) {
+                when (gestureRecognizer) {
                     GestureRecognizer.Dollar1 -> {
                         val gesture = android.gesture.Gesture()
                             .also { g ->
@@ -549,16 +545,16 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                                     ),
                                 )
                             }
-                        val predictions = gestureLibrary()?.recognize(gesture)
+                        val predictions = gestureLibrary().recognize(gesture)
                         return Gesture.names[predictions?.firstOrNull()?.name]
                     }
 
                     GestureRecognizer.Default -> {
                         val circleDirection: CircleDirection? = shapeLooksLikeCircle(
                             positions,
-                            jaggednessThreshold = circleJaggednessThreshold(),
-                            discontinuityThreshold = circleDiscontinuityThreshold(),
-                            angleThreshold = circleAngleThreshold(),
+                            jaggednessThreshold = circleJaggednessThreshold,
+                            discontinuityThreshold = circleDiscontinuityThreshold,
+                            angleThreshold = circleAngleThreshold,
                         )
                         val direction = when {
                             circleDirection != null -> Direction.CENTER
