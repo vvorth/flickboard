@@ -36,6 +36,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -52,6 +54,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.fastFirstOrNull
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import se.nullable.flickboard.model.Action
 import se.nullable.flickboard.model.ActionTint
 import se.nullable.flickboard.model.ActionVisual
@@ -157,8 +162,11 @@ fun Key(
             return onAction.onAction(action, key, gesture)
         }
         Modifier.pointerInput(key) {
-            awaitEachGesture {
+            awaitEachConcurrentGesture { readyForNext ->
+                val down = awaitAnyDown().also { it.consume() }
+                readyForNext()
                 awaitGesture(
+                    down = down,
                     swipeThreshold = { swipeThreshold.value.dp },
                     fastSwipeThreshold = { fastSwipeThreshold.value.dp },
                     longSwipeThreshold = {
@@ -195,7 +203,8 @@ fun Key(
                             counterClockwiseCircleBehaviour = counterClockwiseCircleBehaviour.value,
                             longHoldBehaviour = longHoldBehaviour.value,
                         )
-                    flick.resolveAction(key)?.let { handleAction(it, gesture, isFast = false) }
+                    flick.resolveAction(key)
+                        ?.let { handleAction(it, gesture, isFast = false) }
                     Trace.endSection()
                 }
             }
@@ -354,7 +363,45 @@ fun RenderActionVisual(
     }
 }
 
+/**
+ * Like [awaitEachGesture], but allows multiple gestures to run concurrently.
+ *
+ * The gesture handler must call readyForNext() when it's ready for the next gesture to begin.
+ * It's the responsibility of the handlers to make sure that the gesture handlers don't conflict.
+ * Typically, this means calling readyForNext() after all relevant down events have been collected,
+ * and then ignoring all changes whose [PointerInputChange.id] don't match the down event's.
+ */
+private suspend fun PointerInputScope.awaitEachConcurrentGesture(f: suspend AwaitPointerEventScope.(readyForNext: () -> Unit) -> Unit) {
+    coroutineScope {
+        suspend fun startNext() {
+            awaitPointerEventScope {
+                f { this@coroutineScope.launch { startNext() } }
+            }
+        }
+        // The first gesture handler must run directly in the parent job,
+        // or it won't see the initial event that triggered the handler to be launched.
+        startNext()
+    }
+}
+
+/**
+ * Waits for any *new* pointer to be pressed down.
+ *
+ * Compared to [awaitFirstDown], this function returns down events
+ * even if another pointer is already down.
+ */
+private suspend fun AwaitPointerEventScope.awaitAnyDown(): PointerInputChange {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.fastFirstOrNull { it.changedToDown() }
+        if (change != null) {
+            return change
+        }
+    }
+}
+
 private suspend inline fun AwaitPointerEventScope.awaitGesture(
+    down: PointerInputChange,
     swipeThreshold: () -> Dp,
     fastSwipeThreshold: () -> Dp,
     longSwipeThreshold: () -> Float,
@@ -373,8 +420,6 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
     ignoreJumpsLongerThanPx: () -> Float,
     flicksMustBeLongerThanSeconds: () -> Float,
 ): Gesture? {
-    val down = awaitFirstDown()
-    down.consume()
     onGestureStart()
     val gestureStartedAtNanos = System.nanoTime()
     val trail = trailState.value?.onDown()
@@ -403,6 +448,10 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                         while (true) {
                             val event = awaitPointerEvent()
                             for (change in event.changes) {
+                                if (change.id != down.id) {
+                                    continue
+                                }
+
                                 // Add pre-slop positions to trail, too
                                 positions.add(change.position)
                                 trail?.addPoint(change.position)
@@ -442,6 +491,9 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
         for (changeVal in event.changes) {
             // HACK: kotlin doesn't support for (var ... in ...)
             var change = changeVal
+            if (change.id != down.id) {
+                continue
+            }
             if (change.isConsumed || change.changedToUp()) {
                 trail?.onUp()
             }
