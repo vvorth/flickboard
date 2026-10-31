@@ -356,7 +356,7 @@ fun Keyboard(
                             val keyPosition = remember { mutableStateOf(Offset.Zero) }
                             val keyPointerTrailState = remember {
                                 derivedStateOf {
-                                    pointerTrailState.value?.forKey(keyPosition.value)
+                                    pointerTrailState.value?.trailRegistry?.ForKey(keyPosition.value)
                                 }
                             }
                             Key(
