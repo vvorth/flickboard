@@ -4,8 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
@@ -26,9 +27,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import se.nullable.flickboard.R
+import se.nullable.flickboard.ui.PointerTrailState.Companion.FADE_PER_POINT
 import se.nullable.flickboard.ui.settings.AppSettings
 import se.nullable.flickboard.ui.settings.PointerTrailRenderer
 import se.nullable.flickboard.ui.settings.localAppSetting
@@ -40,23 +43,36 @@ import kotlin.math.log
 import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
 
-sealed class PointerTrailState {
-    abstract var gestureIsActive: Boolean
-        protected set
+sealed interface PointerTrailState {
+    val activeTrails: List<Trail>
+    fun removeTrail(trail: Trail)
 
-    abstract fun clearTrail()
-
-    abstract fun forKey(keyPosition: Offset): ForKey
+    fun forKey(keyPosition: Offset): ForKey
     sealed class ForKey {
-        protected abstract val state: PointerTrailState
+        abstract fun onDown(): Trail
+    }
 
-        open fun onDown() {
-            state.clearTrail()
-            state.gestureIsActive = true
+    class TrailRegistry<T : Trail>(private val newTrail: (keyPosition: Offset) -> T) {
+        private val _activeTrails = mutableStateListOf<T>()
+        val activeTrails get() = _activeTrails.toList()
+        fun remoteTrail(trail: Trail) {
+            _activeTrails.remove(trail)
         }
 
+        fun forKey(keyPosition: Offset) = ForKey(this, keyPosition)
+        data class ForKey<T : Trail>(val registry: TrailRegistry<T>, val keyPosition: Offset) :
+            PointerTrailState.ForKey() {
+            override fun onDown(): Trail = registry.newTrail(keyPosition)
+                .also(registry._activeTrails::add)
+        }
+    }
+
+    sealed class Trail {
+        var isActive: Boolean by mutableStateOf(true)
+            private set
+
         fun onUp() {
-            state.gestureIsActive = false
+            isActive = false
         }
 
         abstract fun addPoint(offsetRelativeToKey: Offset)
@@ -69,55 +85,56 @@ sealed class PointerTrailState {
 
 /**
  * [PointerTrailState] that eagerly renders each line to a persistent [ImageBitmap].
+ *
+ * This is implementation is on track for removal,
+ * because it bypasses hardware acceleration and causes heavy choppiness on some devices,
+ * see https://codeberg.org/natkr/flickboard/issues/452.
  */
-private class BitmapPointerTrailState(val density: State<Density>) : PointerTrailState() {
-    /**
-     * The current trail overlay
-     * This is *mutable* and only replaced when the trail changes size.
-     * To be notified whenever the trail is modified,
-     * read (and discard the value of) [needRedraw].
-     */
-    // We store the rendered pointer trail instead of re-rendering from scratch on every frame.
-    // This means that we end up with a slightly higher overhead cost per frame,
-    // but this should make the cost-per-redraw ~constant rather than scaling with the trail length.
-    // (Which does otherwise appear to add up for very-long trails.)
-    // TODO: can we benchmark this loosely?
-    // impl: after mutating, always set `needRedraw = Unit`
-    var trailOverlayBitmap by mutableStateOf(ImageBitmap(1, 1))
-    private val trailOverlayCanvas by derivedStateOf { Canvas(trailOverlayBitmap) }
+private class BitmapPointerTrailState(val density: State<Density>) : PointerTrailState {
+    private val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
+        newTrail = { keyPosition ->
+            Trail(
+                size = targetSize,
+                keyPosition = keyPosition,
+                density = density,
+            )
+        },
+    )
+    override val activeTrails: List<Trail>
+        get() = trailRegistry.activeTrails
 
-    /**
-     * Dummy-valued state that can be read to subscribe to redraw notifications.
-     */
-    var needRedraw by mutableStateOf(Unit, neverEqualPolicy())
-        private set
+    var targetSize: IntSize = IntSize(1, 1)
 
-    override var gestureIsActive: Boolean by mutableStateOf(false)
-
-    override fun clearTrail() {
-        trailOverlayCanvas.drawRect(
-            0f,
-            0f,
-            trailOverlayBitmap.width.toFloat(),
-            trailOverlayBitmap.height.toFloat(),
-            ClearPaint,
-        )
-        needRedraw = Unit
+    override fun removeTrail(trail: PointerTrailState.Trail) {
+        trailRegistry.remoteTrail(trail)
     }
 
-    override fun forKey(keyPosition: Offset) = ForKey(this, keyPosition)
-    data class ForKey(override val state: BitmapPointerTrailState, val keyPosition: Offset) :
-        PointerTrailState.ForKey() {
-        override fun onDown() {
-            super.onDown()
-            previousPoint = null
-        }
+    override fun forKey(keyPosition: Offset) = trailRegistry.forKey(keyPosition)
+
+    class Trail(
+        size: IntSize,
+        private val keyPosition: Offset,
+        private val density: State<Density>,
+    ) : PointerTrailState.Trail() {
+        /**
+         * The current trail overlay
+         * This is *mutable* and only replaced when the trail changes size.
+         * To be notified whenever the trail is modified,
+         * read (and discard the value of) [needRedraw].
+         */
+        // impl: after mutating, always set `needRedraw = Unit`
+        val bitmap = ImageBitmap(size.width, size.height)
+        private val canvas = Canvas(bitmap)
+
+        /**
+         * Dummy-valued state that can be read to subscribe to redraw notifications.
+         */
+        var needRedraw by mutableStateOf(Unit, neverEqualPolicy())
+            private set
 
         private var previousPoint: Offset? = null
         override fun addPoint(offsetRelativeToKey: Offset) {
             val pos = offsetRelativeToKey + keyPosition
-            val bitmap = state.trailOverlayBitmap
-            val canvas = state.trailOverlayCanvas
 
             // Fade out previous points into the background
             canvas.drawRect(
@@ -128,7 +145,7 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
                 FadePaint,
             )
 
-            state.density.value.apply {
+            density.value.apply {
                 TrailPaint.strokeWidth = 10.dp.toPx()
             }
             canvas.drawLine(
@@ -137,15 +154,12 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
                 p2 = previousPoint ?: pos,
             )
 
-            state.needRedraw = Unit
+            needRedraw = Unit
             previousPoint = pos
         }
     }
 
     companion object {
-        private val ClearPaint = Paint().also {
-            it.blendMode = BlendMode.Clear
-        }
         private val FadePaint = Paint().also {
             it.color = Color.Transparent.copy(alpha = FADE_PER_POINT)
             it.blendMode = BlendMode.Modulate
@@ -161,36 +175,41 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
  * [PointerTrailState] that buffers all points into a list,
  * and is rendered from scratch every time.
  */
-private class DeferredPointerTrailState : PointerTrailState() {
-    private val _points = ringBuffer<Offset>(POINTS_WORTH_KEEPING)
+private class DeferredPointerTrailState : PointerTrailState {
+    private val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
+        newTrail = { keyPosition -> Trail(keyPosition = keyPosition) },
+    )
+    override val activeTrails: List<Trail>
+        get() = trailRegistry.activeTrails
 
-    /**
-     * This is *mutable* and only replaced when the trail changes size.
-     * To be notified whenever the trail is modified,
-     * read (and discard the value of) [needRedraw].
-     */
-    val points: RingBuffer<Offset> = _points
-
-    /**
-     * Dummy-valued state that can be read to subscribe to redraw notifications.
-     */
-    var needRedraw by mutableStateOf(Unit, neverEqualPolicy())
-        private set
-
-    override var gestureIsActive: Boolean by mutableStateOf(false)
-
-    override fun clearTrail() {
-        _points.clear()
-        needRedraw = Unit
+    override fun removeTrail(trail: PointerTrailState.Trail) {
+        trailRegistry.remoteTrail(trail)
     }
 
-    override fun forKey(keyPosition: Offset) = ForKey(this, keyPosition)
-    data class ForKey(override val state: DeferredPointerTrailState, val keyPosition: Offset) :
-        PointerTrailState.ForKey() {
+    override fun forKey(keyPosition: Offset) = trailRegistry.forKey(keyPosition)
+
+    class Trail(
+        private val keyPosition: Offset,
+    ) : PointerTrailState.Trail() {
+        private val _points = ringBuffer<Offset>(POINTS_WORTH_KEEPING)
+
+        /**
+         * This is *mutable* and only replaced when the trail changes size.
+         * To be notified whenever the trail is modified,
+         * read (and discard the value of) [needRedraw].
+         */
+        val points: RingBuffer<Offset> = _points
+
+        /**
+         * Dummy-valued state that can be read to subscribe to redraw notifications.
+         */
+        var needRedraw by mutableStateOf(Unit, neverEqualPolicy())
+            private set
+
         override fun addPoint(offsetRelativeToKey: Offset) {
             val pos = offsetRelativeToKey + keyPosition
-            state._points.push(pos)
-            state.needRedraw = Unit
+            _points.push(pos)
+            needRedraw = Unit
         }
     }
 
@@ -221,10 +240,14 @@ fun rememberPointerTrailState(): PointerTrailState =
 fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
     val pointerTrailColour = LocalKeyboardTheme.current.pointerTrailColour
     val pointerTrailTint = ColorFilter.tint(pointerTrailColour)
-    if (!state.gestureIsActive) {
-        LaunchedEffect(Unit) {
-            delay(2000.milliseconds)
-            state.clearTrail()
+    for (trail in state.activeTrails) {
+        key(trail) {
+            if (!trail.isActive) {
+                LaunchedEffect(Unit) {
+                    delay(2000.milliseconds)
+                    state.removeTrail(trail)
+                }
+            }
         }
     }
     @Suppress("UnusedVariable", "unused", "LocalVariableName")
@@ -232,12 +255,14 @@ fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
         is BitmapPointerTrailState ->
             Canvas(
                 modifier.onSizeChanged {
-                    state.trailOverlayBitmap = ImageBitmap(it.width, it.height)
+                    state.targetSize = IntSize(it.width, it.height)
                 },
                 stringResource(R.string.pointerTrail),
             ) {
-                state.needRedraw
-                drawImage(state.trailOverlayBitmap, colorFilter = pointerTrailTint)
+                for (trail in state.activeTrails) {
+                    trail.needRedraw
+                    drawImage(trail.bitmap, colorFilter = pointerTrailTint)
+                }
             }
 
         is DeferredPointerTrailState -> {
@@ -253,19 +278,21 @@ fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
                 stringResource(R.string.pointerTrail),
             ) {
                 trailPaint.strokeWidth = 10.dp.toPx()
-                state.needRedraw
-                drawIntoCanvas { canvas ->
-                    var previousPoint: Offset? = null
-                    var i = state.points.size
-                    state.points.forEach { pos ->
-                        i -= 1
-                        trailPaint.alpha = PointerTrailState.FADE_PER_POINT.pow(i)
-                        canvas.drawLine(
-                            paint = trailPaint,
-                            p1 = pos,
-                            p2 = previousPoint ?: pos,
-                        )
-                        previousPoint = pos
+                for (trail in state.activeTrails) {
+                    trail.needRedraw
+                    drawIntoCanvas { canvas ->
+                        var previousPoint: Offset? = null
+                        var i = trail.points.size
+                        trail.points.forEach { pos ->
+                            i -= 1
+                            trailPaint.alpha = PointerTrailState.FADE_PER_POINT.pow(i)
+                            canvas.drawLine(
+                                paint = trailPaint,
+                                p1 = pos,
+                                p2 = previousPoint ?: pos,
+                            )
+                            previousPoint = pos
+                        }
                     }
                 }
             }
