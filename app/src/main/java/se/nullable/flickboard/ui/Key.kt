@@ -88,7 +88,7 @@ fun Key(
     keyboardState: KeyboardState,
     fieldType: FieldType,
     modifier: Modifier = Modifier,
-    trailState: State<PointerTrailState.ForKey?> = remember { mutableStateOf(null) },
+    trailState: State<PointerTrailState.TrailRegistry<*>.ForKey?> = remember { mutableStateOf(null) },
     layoutTextDirection: TextDirection,
     allowFastActions: Boolean = true,
     highlightedAction: Action? = null,
@@ -367,7 +367,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
     onGestureStart: () -> Unit,
     onFastAction: (Action) -> Boolean,
     // Passed as state to ensure that it's only grabbed once we have a down event
-    trailState: State<PointerTrailState.ForKey?>,
+    trailState: State<PointerTrailState.TrailRegistry<*>.ForKey?>,
     gestureLibrary: () -> GestureLibrary?,
     dropLastGesturePoint: () -> Boolean,
     ignoreJumpsLongerThanPx: () -> Float,
@@ -377,8 +377,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
     down.consume()
     onGestureStart()
     val gestureStartedAtNanos = System.nanoTime()
-    val trailState = trailState.value
-    trailState?.onDown()
+    val trail = trailState.value?.onDown()
     var isDragging = false
     var canBeFastAction = fastActions.isNotEmpty()
     var fastActionBegan = false
@@ -406,7 +405,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                             for (change in event.changes) {
                                 // Add pre-slop positions to trail, too
                                 positions.add(change.position)
-                                trailState?.addPoint(change.position)
+                                trail?.addPoint(change.position)
 
                                 when {
                                     change.changedToUp() -> return@withTimeoutOrNull event
@@ -427,7 +426,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                     when (event) {
                         // withTimeoutOrNull returns null on timeout, indicating a long hold
                         null -> {
-                            trailState?.onUp()
+                            trail?.onUp()
                             return Gesture.Flick(
                                 Direction.CENTER,
                                 longHold = true,
@@ -444,7 +443,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
             // HACK: kotlin doesn't support for (var ... in ...)
             var change = changeVal
             if (change.isConsumed || change.changedToUp()) {
-                trailState?.onUp()
+                trail?.onUp()
             }
             if (change.isConsumed) {
                 return null
@@ -462,7 +461,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
                 change = change.copy(currentPosition = positions.lastOrNull() ?: change.position)
             } else {
                 positions.add(change.position)
-                trailState?.addPoint(change.position)
+                trail?.addPoint(change.position)
             }
             val posFromDown = change.position - down.position
             val distanceFromDownSquared = posFromDown.getDistanceSquared()
