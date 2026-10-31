@@ -88,7 +88,7 @@ fun Key(
     keyboardState: KeyboardState,
     fieldType: FieldType,
     modifier: Modifier = Modifier,
-    trailState: State<PointerTrailState.ForKey?> = remember { mutableStateOf(null) },
+    trailState: State<PointerTrailState.TrailRegistry<*>.ForKey?> = remember { mutableStateOf(null) },
     layoutTextDirection: TextDirection,
     allowFastActions: Boolean = true,
     highlightedAction: Action? = null,
@@ -367,7 +367,7 @@ private suspend inline fun AwaitPointerEventScope.awaitGesture(
     onGestureStart: () -> Unit,
     onFastAction: (Action) -> Boolean,
     // Passed as state to ensure that it's only grabbed once we have a down event
-    trailState: State<PointerTrailState.ForKey?>,
+    trailState: State<PointerTrailState.TrailRegistry<*>.ForKey?>,
     gestureLibrary: () -> GestureLibrary?,
     dropLastGesturePoint: () -> Boolean,
     ignoreJumpsLongerThanPx: () -> Float,

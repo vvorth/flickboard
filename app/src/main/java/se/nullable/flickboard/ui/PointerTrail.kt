@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import se.nullable.flickboard.R
-import se.nullable.flickboard.ui.PointerTrailState.Companion.FADE_PER_POINT
 import se.nullable.flickboard.ui.settings.AppSettings
 import se.nullable.flickboard.ui.settings.PointerTrailRenderer
 import se.nullable.flickboard.ui.settings.localAppSetting
@@ -44,26 +43,36 @@ import kotlin.math.pow
 import kotlin.time.Duration.Companion.milliseconds
 
 sealed interface PointerTrailState {
-    val activeTrails: List<Trail>
-    fun removeTrail(trail: Trail)
+    val trailRegistry: TrailRegistry<Trail>
 
-    fun forKey(keyPosition: Offset): ForKey
-    sealed class ForKey {
-        abstract fun onDown(): Trail
-    }
-
-    class TrailRegistry<T : Trail>(private val newTrail: (keyPosition: Offset) -> T) {
+    class TrailRegistry<out T : Trail>(private val newTrail: (keyPosition: Offset) -> T) {
         private val _activeTrails = mutableStateListOf<T>()
         val activeTrails get() = _activeTrails.toList()
-        fun remoteTrail(trail: Trail) {
+        fun removeTrail(trail: Trail) {
             _activeTrails.remove(trail)
         }
 
-        fun forKey(keyPosition: Offset) = ForKey(this, keyPosition)
-        data class ForKey<T : Trail>(val registry: TrailRegistry<T>, val keyPosition: Offset) :
-            PointerTrailState.ForKey() {
-            override fun onDown(): Trail = registry.newTrail(keyPosition)
-                .also(registry._activeTrails::add)
+        inner class ForKey(val keyPosition: Offset) {
+            fun onDown(): Trail = newTrail(keyPosition)
+                .also(_activeTrails::add)
+
+            // silly hack, equals/etc can't see other's
+            // outer class but we still want to keep it
+            // in mind for equality
+            private val registry = this@TrailRegistry
+
+            // kotlin doesn't accept inner data classes :(
+            override fun equals(other: Any?): Boolean {
+                return other is TrailRegistry<T>.ForKey
+                        && this.registry == other.registry
+                        && this.keyPosition == other.keyPosition
+            }
+
+            override fun hashCode(): Int {
+                var result = registry.hashCode()
+                result = 31 * result + keyPosition.hashCode()
+                return result
+            }
         }
     }
 
@@ -91,7 +100,7 @@ sealed interface PointerTrailState {
  * see https://codeberg.org/natkr/flickboard/issues/452.
  */
 private class BitmapPointerTrailState(val density: State<Density>) : PointerTrailState {
-    private val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
+    override val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
         newTrail = { keyPosition ->
             Trail(
                 size = targetSize,
@@ -100,16 +109,7 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
             )
         },
     )
-    override val activeTrails: List<Trail>
-        get() = trailRegistry.activeTrails
-
     var targetSize: IntSize = IntSize(1, 1)
-
-    override fun removeTrail(trail: PointerTrailState.Trail) {
-        trailRegistry.remoteTrail(trail)
-    }
-
-    override fun forKey(keyPosition: Offset) = trailRegistry.forKey(keyPosition)
 
     class Trail(
         size: IntSize,
@@ -161,7 +161,7 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
 
     companion object {
         private val FadePaint = Paint().also {
-            it.color = Color.Transparent.copy(alpha = FADE_PER_POINT)
+            it.color = Color.Transparent.copy(alpha = PointerTrailState.FADE_PER_POINT)
             it.blendMode = BlendMode.Modulate
         }
         private val TrailPaint = Paint().also {
@@ -176,17 +176,9 @@ private class BitmapPointerTrailState(val density: State<Density>) : PointerTrai
  * and is rendered from scratch every time.
  */
 private class DeferredPointerTrailState : PointerTrailState {
-    private val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
+    override val trailRegistry = PointerTrailState.TrailRegistry<Trail>(
         newTrail = { keyPosition -> Trail(keyPosition = keyPosition) },
     )
-    override val activeTrails: List<Trail>
-        get() = trailRegistry.activeTrails
-
-    override fun removeTrail(trail: PointerTrailState.Trail) {
-        trailRegistry.remoteTrail(trail)
-    }
-
-    override fun forKey(keyPosition: Offset) = trailRegistry.forKey(keyPosition)
 
     class Trail(
         private val keyPosition: Offset,
@@ -220,7 +212,7 @@ private class DeferredPointerTrailState : PointerTrailState {
                 // Conservative estimate, assuming 8-bit alpha this means that the
                 // colour has faded completely into the background
                 1F / 256,
-                FADE_PER_POINT,
+                PointerTrailState.FADE_PER_POINT,
             ),
         ).toInt()
     }
@@ -240,12 +232,12 @@ fun rememberPointerTrailState(): PointerTrailState =
 fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
     val pointerTrailColour = LocalKeyboardTheme.current.pointerTrailColour
     val pointerTrailTint = ColorFilter.tint(pointerTrailColour)
-    for (trail in state.activeTrails) {
+    for (trail in state.trailRegistry.activeTrails) {
         key(trail) {
             if (!trail.isActive) {
                 LaunchedEffect(Unit) {
                     delay(2000.milliseconds)
-                    state.removeTrail(trail)
+                    state.trailRegistry.removeTrail(trail)
                 }
             }
         }
@@ -259,7 +251,7 @@ fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
                 },
                 stringResource(R.string.pointerTrail),
             ) {
-                for (trail in state.activeTrails) {
+                for (trail in state.trailRegistry.activeTrails) {
                     trail.needRedraw
                     drawImage(trail.bitmap, colorFilter = pointerTrailTint)
                 }
@@ -278,7 +270,7 @@ fun PointerTrail(modifier: Modifier, state: PointerTrailState) {
                 stringResource(R.string.pointerTrail),
             ) {
                 trailPaint.strokeWidth = 10.dp.toPx()
-                for (trail in state.activeTrails) {
+                for (trail in state.trailRegistry.activeTrails) {
                     trail.needRedraw
                     drawIntoCanvas { canvas ->
                         var previousPoint: Offset? = null
