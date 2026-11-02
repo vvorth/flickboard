@@ -366,4 +366,8 @@
     <string name="credits_role_logo">Logo Tasarımcısı</string>
     <string name="credits_role_exideas">MessagEase konsepti ve düzenleri</string>
     <string name="credits_role_thumbKey">Thumb-Key düzenleri</string>
+    <string name="setting_pointerTrailRenderer">İşareçi izi işleyicisi</string>
+    <string name="setting_pointerTrailRenderer_desc">Cihazınıza bağlı olarak işleme performansını iyileştirebilir veya kötüleştirebilir.\nBu seçenek geçicidir, eğer bu seçeneği değiştirmek herhangi bir iyileşme sağlarsa lütfen sorun bildirin!</string>
+    <string name="pointerTrailRenderer_deferred">Gecikmeli</string>
+    <string name="pointerTrailRenderer_eager">İstekli</string>
 </resources>

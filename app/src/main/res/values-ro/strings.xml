@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_keyboard">FlickBoard Tastatură</string>
+    <string name="page_tutorial">Tutorial</string>
+    <string name="page_keyboardDescriber">Ce face asta?</string>
+    <string name="page_zalgoEditor">Macro Zaglo</string>
+    <string name="page_betaMenu">Opțiuni Beta</string>
+    <string name="page_credits">Credite</string>
+    <string name="link_zulip">Discutati pe Zulip</string>
+    <string name="link_sourcecode">Vizualizați sursa pe Codeberg</string>
+    <string name="link_issues">Rapotați eroare pe Codeberg</string>
+    <string name="link_translate">Ajută la traducerea în Codeberg</string>
+    <string name="tutorial_title">Bineațivenit la FlickBoard</string>
+    <string name="tutorial_intro">FlickBoard este o tastatură destul de neobișnuită, așa că haideți să vă prezentăm rapid cum se folosește.</string>
+    <string name="tutorial_skip">Sari peste</string>
+    <string name="tutorial_finish">Terminare</string>
+    <string name="tutorial_personalization">Personalizare</string>
+    <string name="tutorial_handedness">Care este mâna ta dominantă?</string>
+    <string name="tutorial_typing">Tastare</string>
+    <string name="tutorial_typing_instruction_center">Pentru a tasta caracterul din mijlocul unei taste, atinge-o.\nÎncearcă să atingi tasta acum, pentru a tasta litera „o”!</string>
+    <string name="tutorial_typing_edge">Limita tastei</string>
+    <string name="tutorial_typing_instruction_edge">Spre deosebire de majoritatea celorlalte tastaturi, tastele FlickBoard au mai multe caractere pe ele.\nPentru a tasta un caracter de pe marginea unei taste, glisează în acea direcție.\nÎncearcă să glisezi spre dreapta de pe tastă, pentru a tasta litera „b”!</string>
+    <string name="tutorial_typing_corner">Tastare (Colț)</string>
+    <string name="tutorial_typing_instruction_corner">Caracterele pot apărea și în colțul unei taste.\nÎncearcă să glisezi spre stânga-jos de pe tastă, pentru a tasta litera „g”!</string>
+    <string name="tutorial_uppercase">Majuscule/Litere mari</string>
+    <string name="tutorial_uppercase_instruction_center">Pentru a tasta un caracter cu majusculă din mijlocul unei taste, desenează un cerc, începând de pe tastă.\nÎncearcă să tastezi un O mare acum!</string>
+    <string name="tutorial_uppercase_edge">Majuscule/Litere mari (margină)</string>
+    <string name="tutorial_uppercase_instruction_edge">Pentru a tasta un caracter cu majusculă de pe margine, glisează spre el și apoi revino de unde ai început.\nÎncearcă să tastezi un G mare acum!</string>
+    <string name="tutorial_complete">Excelent, ai prins tehnica!</string>
+    <string name="home_testPad">Scrie aici pentru a încerca FlickBoard</string>
+    <string name="home_settings">Setări</string>
+    <string name="home_about">Despre</string>
+    <string name="settingsGroup_layout">Dispunere</string>
+    <string name="settingsGroup_aesthetics">Estetică</string>
+    <string name="settingsGroup_behaviour">Comportament</string>
+    <string name="settingsGroup_workarounds">Remedieri</string>
+    <string name="settingsGroup_privacy">Privacitate</string>
+</resources>
