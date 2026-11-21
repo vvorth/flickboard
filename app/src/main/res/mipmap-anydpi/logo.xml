@@ -17,8 +17,8 @@
     <!--            android:drawable="@drawable/logo_foreground"-->
     <!--            android:inset="33dp" />-->
     <!--    </foreground>-->
-    <background android:drawable="@drawable/logo_background" />
-    <foreground android:drawable="@drawable/logo_foreground" />
+    <background android:drawable="@mipmap/logo_background" />
+    <foreground android:drawable="@mipmap/logo_foreground" />
 
-    <monochrome android:drawable="@drawable/logo_monochrome" />
+    <monochrome android:drawable="@mipmap/logo_monochrome" />
 </adaptive-icon>
