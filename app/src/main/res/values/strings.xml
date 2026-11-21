@@ -98,6 +98,7 @@
     <string name="setting_digitOnCounterClockwiseCircle" translatable="false">Type digit on counter-clockwise circle</string>
     <string name="setting_clockwiseCircleBehaviour">Clockwise circle behaviour</string>
     <string name="setting_counterClockwiseCircleBehaviour">Counter-clockwise circle behaviour</string>
+    <string name="setting_backAndForthSwipeBehaviour">Back-and-forth swipe behaviour</string>
     <string name="setting_longHoldThresholdMillis">Long hold duration threshold</string>
     <string name="setting_longHoldBehaviour">Long hold behaviour</string>
     <string name="setting_disabledDeadkeys">Disabled deadkeys</string>

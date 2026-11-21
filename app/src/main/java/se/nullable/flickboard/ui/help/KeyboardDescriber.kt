@@ -192,6 +192,7 @@ fun ActionDescription(
                 val flick = gesture.normalizeToFlick(
                     clockwiseCircleBehaviour = ModifierBehaviourOption.Shift,
                     counterClockwiseCircleBehaviour = ModifierBehaviourOption.Shift,
+                    backAndForthSwipeBehaviour = ModifierBehaviourOption.Shift,
                     longHoldBehaviour = ModifierBehaviourOption.Digit,
                 )
                 val fastAction = key?.fastActions?.get(flick.direction)

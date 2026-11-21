@@ -881,18 +881,30 @@ interface Gesture {
         val longHold: Boolean,
         val longSwipe: Boolean,
         val shift: Boolean,
+        // not cleared when settings override gestures that would normally shift,
+        // so that the user is not locked out of transientShift actions
+        val transientShift: Boolean,
         val duplicate: Boolean,
     ) :
         Gesture {
         override fun normalizeToFlick(
             clockwiseCircleBehaviour: ModifierBehaviourOption,
             counterClockwiseCircleBehaviour: ModifierBehaviourOption,
+            backAndForthSwipeBehaviour: ModifierBehaviourOption,
             longHoldBehaviour: ModifierBehaviourOption,
         ): Flick = when {
             longHold -> when (longHoldBehaviour) {
                 ModifierBehaviourOption.Digit -> this
-                ModifierBehaviourOption.Shift -> copy(longHold = false, shift = true)
+                ModifierBehaviourOption.Shift ->
+                    copy(longHold = false, shift = true, transientShift = true)
+
                 ModifierBehaviourOption.Duplicate -> copy(longHold = false, duplicate = true)
+            }
+
+            shift -> when (backAndForthSwipeBehaviour) {
+                ModifierBehaviourOption.Digit -> copy(shift = false, longHold = true)
+                ModifierBehaviourOption.Shift -> this
+                ModifierBehaviourOption.Duplicate -> copy(shift = false, duplicate = true)
             }
 
             else -> this
@@ -901,9 +913,10 @@ interface Gesture {
         fun resolveAction(key: KeyM): Action? = when {
             longHold -> key.holdAction
             else -> when {
-                shift -> key.transientShift?.actions?.get(direction)
-                    ?: key.shift?.actions?.get(direction)
-
+                transientShift -> key.transientShift?.actions?.get(direction)
+                else -> null
+            } ?: when {
+                shift -> key.shift?.actions?.get(direction)
                 else -> null
             } ?: when {
                 longSwipe -> key.longActions[direction]
@@ -916,6 +929,7 @@ interface Gesture {
         override fun normalizeToFlick(
             clockwiseCircleBehaviour: ModifierBehaviourOption,
             counterClockwiseCircleBehaviour: ModifierBehaviourOption,
+            backAndForthSwipeBehaviour: ModifierBehaviourOption,
             longHoldBehaviour: ModifierBehaviourOption,
         ): Flick {
             val circleBehaviour = when (direction) {
@@ -929,6 +943,7 @@ interface Gesture {
                         longHold = true,
                         longSwipe = false,
                         shift = false,
+                        transientShift = true,
                         duplicate = false,
                     )
 
@@ -938,6 +953,7 @@ interface Gesture {
                         longHold = false,
                         longSwipe = false,
                         shift = true,
+                        transientShift = true,
                         duplicate = false,
                     )
 
@@ -947,6 +963,7 @@ interface Gesture {
                         longHold = false,
                         longSwipe = false,
                         shift = false,
+                        transientShift = true,
                         duplicate = true,
                     )
             }
@@ -956,6 +973,7 @@ interface Gesture {
     fun normalizeToFlick(
         clockwiseCircleBehaviour: ModifierBehaviourOption,
         counterClockwiseCircleBehaviour: ModifierBehaviourOption,
+        backAndForthSwipeBehaviour: ModifierBehaviourOption,
         longHoldBehaviour: ModifierBehaviourOption,
     ): Flick
 
@@ -963,7 +981,9 @@ interface Gesture {
         val Tap =
             Flick(
                 direction = Direction.CENTER,
-                longHold = false, longSwipe = false, shift = false, duplicate = false,
+                longHold = false, longSwipe = false,
+                shift = false, transientShift = false,
+                duplicate = false,
             )
 
         val names = Direction.entries
@@ -974,6 +994,7 @@ interface Gesture {
                         longHold = false,
                         longSwipe = false,
                         shift = false,
+                        transientShift = false,
                         duplicate = false,
                     ),
                     "flick.${it.name}.shift" to Flick(
@@ -981,6 +1002,7 @@ interface Gesture {
                         longHold = false,
                         longSwipe = false,
                         shift = true,
+                        transientShift = true,
                         duplicate = false,
                     ),
                 )

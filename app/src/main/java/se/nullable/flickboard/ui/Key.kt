@@ -114,6 +114,7 @@ fun Key(
     val clockwiseCircleBehaviour = settingsCtx[AppSettings.clockwiseCircleBehaviour].state
     val counterClockwiseCircleBehaviour =
         settingsCtx[AppSettings.counterClockwiseCircleBehaviour].state
+    val backAndForthSwipeBehaviour = settingsCtx[AppSettings.backAndForthSwipeBehaviour].state
     val longHoldBehaviour = settingsCtx[AppSettings.longHoldBehaviour].state
     val swipeThreshold = settingsCtx[AppSettings.swipeThreshold].state
     val fastSwipeThreshold = settingsCtx[AppSettings.fastSwipeThreshold].state
@@ -199,6 +200,7 @@ fun Key(
                         gesture.normalizeToFlick(
                             clockwiseCircleBehaviour = clockwiseCircleBehaviour.value,
                             counterClockwiseCircleBehaviour = counterClockwiseCircleBehaviour.value,
+                            backAndForthSwipeBehaviour = backAndForthSwipeBehaviour.value,
                             longHoldBehaviour = longHoldBehaviour.value,
                         )
                     flick.resolveAction(key)
@@ -482,6 +484,7 @@ private suspend fun AwaitPointerEventScope.awaitGesture(
                                 longHold = true,
                                 longSwipe = false,
                                 shift = false,
+                                transientShift = false,
                                 duplicate = false,
                             )
                         }
@@ -570,12 +573,15 @@ private suspend fun AwaitPointerEventScope.awaitGesture(
                         return when {
                             circleDirection != null -> Gesture.Circle(circleDirection)
                             else -> {
+                                // shift if swipe is more than halfway to returned from the starting position (U shape)
+                                val shift =
+                                    (posFromDown - mostExtremePosFromDown).getDistanceSquared() > mostExtremeDistanceFromDownSquared / 4
                                 Gesture.Flick(
                                     direction = direction,
                                     longHold = false,
                                     longSwipe = (posFromDown / size).getDistanceSquared() > longSwipeSlopSquared,
-                                    // shift if swipe is more than halfway to returned from the starting position (U shape)
-                                    shift = (posFromDown - mostExtremePosFromDown).getDistanceSquared() > mostExtremeDistanceFromDownSquared / 4,
+                                    shift = shift,
+                                    transientShift = shift,
                                     duplicate = false,
                                 )
                             }
