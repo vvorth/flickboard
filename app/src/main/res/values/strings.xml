@@ -225,6 +225,7 @@
 
     <string name="modifierBehaviourOption_digit">Type digit</string>
     <string name="modifierBehaviourOption_shift">Use shifted action</string>
+    <string name="modifierBehaviourOption_duplicate">Perform action twice</string>
 
     <string name="gestureRecognizer_default">Default</string>
     <string name="gestureRecognizer_default_desc">The default FlickBoard gesture recognizer</string>

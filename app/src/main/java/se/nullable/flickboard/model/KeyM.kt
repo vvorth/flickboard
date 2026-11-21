@@ -880,7 +880,8 @@ interface Gesture {
         val direction: Direction,
         val longHold: Boolean,
         val longSwipe: Boolean,
-        val shift: Boolean
+        val shift: Boolean,
+        val duplicate: Boolean,
     ) :
         Gesture {
         override fun normalizeToFlick(
@@ -891,6 +892,7 @@ interface Gesture {
             longHold -> when (longHoldBehaviour) {
                 ModifierBehaviourOption.Digit -> this
                 ModifierBehaviourOption.Shift -> copy(longHold = false, shift = true)
+                ModifierBehaviourOption.Duplicate -> copy(longHold = false, duplicate = true)
             }
 
             else -> this
@@ -922,10 +924,31 @@ interface Gesture {
             }
             return when (circleBehaviour) {
                 ModifierBehaviourOption.Digit ->
-                    Flick(Direction.CENTER, longHold = true, longSwipe = false, shift = false)
+                    Flick(
+                        Direction.CENTER,
+                        longHold = true,
+                        longSwipe = false,
+                        shift = false,
+                        duplicate = false,
+                    )
 
                 ModifierBehaviourOption.Shift ->
-                    Flick(Direction.CENTER, longHold = false, longSwipe = false, shift = true)
+                    Flick(
+                        Direction.CENTER,
+                        longHold = false,
+                        longSwipe = false,
+                        shift = true,
+                        duplicate = false,
+                    )
+
+                ModifierBehaviourOption.Duplicate ->
+                    Flick(
+                        Direction.CENTER,
+                        longHold = false,
+                        longSwipe = false,
+                        shift = false,
+                        duplicate = true,
+                    )
             }
         }
     }
@@ -940,7 +963,7 @@ interface Gesture {
         val Tap =
             Flick(
                 direction = Direction.CENTER,
-                longHold = false, longSwipe = false, shift = false,
+                longHold = false, longSwipe = false, shift = false, duplicate = false,
             )
 
         val names = Direction.entries
@@ -951,12 +974,14 @@ interface Gesture {
                         longHold = false,
                         longSwipe = false,
                         shift = false,
+                        duplicate = false,
                     ),
                     "flick.${it.name}.shift" to Flick(
                         direction = it,
                         longHold = false,
                         longSwipe = false,
                         shift = true,
+                        duplicate = false,
                     ),
                 )
             }

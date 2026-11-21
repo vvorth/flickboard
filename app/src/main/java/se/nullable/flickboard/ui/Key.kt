@@ -202,7 +202,12 @@ fun Key(
                             longHoldBehaviour = longHoldBehaviour.value,
                         )
                     flick.resolveAction(key)
-                        ?.let { handleAction(it, gesture, isFast = false) }
+                        ?.let {
+                            handleAction(it, gesture, isFast = false)
+                            if (flick.duplicate) {
+                                handleAction(it, gesture, isFast = false)
+                            }
+                        }
                     Trace.endSection()
                 }
             }
@@ -477,6 +482,7 @@ private suspend fun AwaitPointerEventScope.awaitGesture(
                                 longHold = true,
                                 longSwipe = false,
                                 shift = false,
+                                duplicate = false,
                             )
                         }
 
@@ -570,6 +576,7 @@ private suspend fun AwaitPointerEventScope.awaitGesture(
                                     longSwipe = (posFromDown / size).getDistanceSquared() > longSwipeSlopSquared,
                                     // shift if swipe is more than halfway to returned from the starting position (U shape)
                                     shift = (posFromDown - mostExtremePosFromDown).getDistanceSquared() > mostExtremeDistanceFromDownSquared / 4,
+                                    duplicate = false,
                                 )
                             }
                         }
