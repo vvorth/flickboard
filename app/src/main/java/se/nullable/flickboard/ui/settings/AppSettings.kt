@@ -20,7 +20,6 @@ import se.nullable.flickboard.model.ModifierSettings
 import se.nullable.flickboard.ui.DisplayLimits
 import se.nullable.flickboard.ui.LocalAppDatabase
 import se.nullable.flickboard.ui.LocalDisplayLimits
-import se.nullable.flickboard.ui.settings.AppSettings.enabledLayersForCurrentOrientation
 import se.nullable.flickboard.ui.util.ResettableState
 import se.nullable.flickboard.ui.util.isSamsungDevice
 import se.nullable.flickboard.util.MaterialToneMode
@@ -538,6 +537,19 @@ object AppSettings {
         previewOverride = {},
     )
 
+    val backAndForthSwipeBehaviour = SettingMeta.Enum(
+        key = "backAndForthSwipeBehaviour",
+        label = R.string.setting_backAndForthSwipeBehaviour,
+        defaultValue = ModifierBehaviourOption.Shift,
+        options = ModifierBehaviourOption.entries
+                // Edges typically don't have digits to fall back to
+                // (technically, we could often fall back to special characters,
+                // but that would require a different UX explanation...)
+                - ModifierBehaviourOption.Digit,
+        tryEnumValueOfT = { tryEnumValueOf<ModifierBehaviourOption>(it) },
+        previewOverride = {},
+    )
+
     val longHoldThresholdMillis = SettingMeta.FloatSlider(
         key = "longHoldThresholdMillis",
         label = R.string.setting_longHoldThresholdMillis,
@@ -871,6 +883,7 @@ object AppSettings {
                     periodOnDoubleSpace,
                     clockwiseCircleBehaviour,
                     counterClockwiseCircleBehaviour,
+                    backAndForthSwipeBehaviour,
                     longHoldThresholdMillis,
                     longHoldBehaviour,
                     disabledDeadkeys,

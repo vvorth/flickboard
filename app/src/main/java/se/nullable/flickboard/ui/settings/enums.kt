@@ -215,7 +215,8 @@ enum class ControlSectionOption(@param:StringRes override val label: Int) : Labe
 
 enum class ModifierBehaviourOption(@param:StringRes override val label: Int) : Labeled {
     Digit(R.string.modifierBehaviourOption_digit),
-    Shift(R.string.modifierBehaviourOption_shift)
+    Shift(R.string.modifierBehaviourOption_shift),
+    Duplicate(R.string.modifierBehaviourOption_duplicate),
 }
 
 

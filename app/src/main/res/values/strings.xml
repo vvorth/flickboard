@@ -98,6 +98,7 @@
     <string name="setting_digitOnCounterClockwiseCircle" translatable="false">Type digit on counter-clockwise circle</string>
     <string name="setting_clockwiseCircleBehaviour">Clockwise circle behaviour</string>
     <string name="setting_counterClockwiseCircleBehaviour">Counter-clockwise circle behaviour</string>
+    <string name="setting_backAndForthSwipeBehaviour">Back-and-forth swipe behaviour</string>
     <string name="setting_longHoldThresholdMillis">Long hold duration threshold</string>
     <string name="setting_longHoldBehaviour">Long hold behaviour</string>
     <string name="setting_disabledDeadkeys">Disabled deadkeys</string>
@@ -225,6 +226,7 @@
 
     <string name="modifierBehaviourOption_digit">Type digit</string>
     <string name="modifierBehaviourOption_shift">Use shifted action</string>
+    <string name="modifierBehaviourOption_duplicate">Perform action twice</string>
 
     <string name="gestureRecognizer_default">Default</string>
     <string name="gestureRecognizer_default_desc">The default FlickBoard gesture recognizer</string>

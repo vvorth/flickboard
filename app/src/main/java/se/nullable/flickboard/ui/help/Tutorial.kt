@@ -136,6 +136,8 @@ fun TutorialPage(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                     longHold = false,
                     longSwipe = false,
                     shift = false,
+                    transientShift = false,
+                    duplicate = false,
                 ),
                 onGesturePerformed = pager::animateScrollToNextPage,
             )
@@ -160,6 +162,8 @@ fun TutorialPage(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                     longHold = false,
                     longSwipe = false,
                     shift = false,
+                    transientShift = false,
+                    duplicate = false,
                 ),
                 onGesturePerformed = pager::animateScrollToNextPage,
             )
@@ -185,6 +189,8 @@ fun TutorialPage(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                     longHold = false,
                     longSwipe = false,
                     shift = false,
+                    transientShift = false,
+                    duplicate = false,
                 ),
                 onGesturePerformed = pager::animateScrollToNextPage,
             )
@@ -204,6 +210,8 @@ fun TutorialPage(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                     longHold = false,
                     longSwipe = false,
                     shift = true,
+                    transientShift = true,
+                    duplicate = false,
                 ),
                 onGesturePerformed = pager::animateScrollToNextPage,
             )
@@ -223,6 +231,8 @@ fun TutorialPage(onFinish: () -> Unit, modifier: Modifier = Modifier) {
                     longHold = false,
                     longSwipe = false,
                     shift = true,
+                    transientShift = true,
+                    duplicate = false,
                 ),
                 onGesturePerformed = pager::animateScrollToNextPage,
             )
