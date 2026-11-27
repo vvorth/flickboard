@@ -152,7 +152,7 @@ sealed class Action {
     abstract fun visual(keyboardState: KeyboardState): ActionVisual
     open val actionClass = ActionClass.Other
     open fun tint(modifier: ModifierState?): ActionTint = when (actionClass) {
-        ActionClass.Symbol -> ActionTint.Dim
+        ActionClass.Symbol -> ActionTint.Symbol
         else -> ActionTint.Normal
     }
 
@@ -811,6 +811,7 @@ enum class ActionTint {
     Normal,
     Active,
     Dim,
+    Symbol,
 }
 
 enum class TextBoundary {

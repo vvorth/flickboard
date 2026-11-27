@@ -322,6 +322,14 @@ object AppSettings {
         defaultValue = true,
     )
 
+    val symbolOpacity = SettingMeta.FloatSlider(
+        key = "symbolOpacity",
+        label = R.string.setting_symbolOpacity,
+        defaultValue = 0.4F,
+        range = 0F..1F,
+        render = SettingMeta.FloatSlider.Companion::percentage,
+    )
+
     val enableToggleShowSymbolsGesture = SettingMeta.Bool(
         key = "enableToggleShowSymbolsGesture",
         label = R.string.setting_enableToggleShowSymbolsGesture,
@@ -854,6 +862,7 @@ object AppSettings {
                 settings = listOf(
                     showLetters,
                     showSymbols,
+                    symbolOpacity,
                     enableToggleShowSymbolsGesture,
                     showNumbers,
                     enableHiddenActions,

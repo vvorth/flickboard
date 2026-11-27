@@ -296,6 +296,7 @@ fun RenderActionVisual(
             ActionTint.Normal -> colour
             ActionTint.Dim -> colour.copy(alpha = 0.4F)
             ActionTint.Active -> activeColour
+            ActionTint.Symbol -> colour.copy(alpha = localAppSetting(AppSettings.symbolOpacity).value)
         },
         label = "key colour",
     )
