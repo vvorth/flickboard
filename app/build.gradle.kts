@@ -35,7 +35,11 @@ android {
         }
     }
     namespace = "se.nullable.flickboard"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "se.nullable.flickboard"
