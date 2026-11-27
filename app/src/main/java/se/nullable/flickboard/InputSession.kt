@@ -47,7 +47,7 @@ import kotlin.math.max
  * Represents FlickBoard's state for one [InputConnection].
  */
 class InputSession(
-    private val inputConnection: InputConnection,
+    var inputConnection: InputConnection,
     val editorInfo: EditorInfo?,
 ) {
     sealed class ActiveView {

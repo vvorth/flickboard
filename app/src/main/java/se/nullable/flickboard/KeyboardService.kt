@@ -159,18 +159,38 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         val newInputConnection = currentInputConnection
+        val oldInputSession = currentInputSessions.firstOrNull()
 
-        currentInputSessions.clear()
-        if (newInputConnection == null) {
-            return
+        if (
+            oldInputSession != null && newInputConnection != null
+            // Some apps send restarts spuriously while typing into the same field
+            // (see #461). We still need to retarget the keyboard since the old
+            // InputConnection gets invalidated,
+            // but we don't want to reset the rest of the keyboard.
+            && restarting
+            // restarting=true will *also* typically be set when switching to a different
+            // field within the same app, but we do want to reset then.
+            && attribute?.fieldId == oldInputSession.editorInfo?.fieldId
+            // For apps that don't set a fieldId, hope that they don't also have
+            // the spurious restart bug..
+            // The official documented sentinel value is 0 (used by Jetpack Compose),
+            // but at least Firefox sends -1 instead.
+            && (attribute?.fieldId ?: 0) > 0
+        ) {
+            oldInputSession.inputConnection = newInputConnection
+        } else {
+            currentInputSessions.clear()
+            if (newInputConnection == null) {
+                return
+            }
+
+            currentInputSessions.add(
+                InputSession(
+                    newInputConnection,
+                    attribute,
+                ),
+            )
         }
-
-        currentInputSessions.add(
-            InputSession(
-                newInputConnection,
-                attribute,
-            ),
-        )
 
         var cursorUpdatesRequested = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 newInputConnection.requestCursorUpdates(
