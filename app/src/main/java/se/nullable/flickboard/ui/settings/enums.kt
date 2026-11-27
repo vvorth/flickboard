@@ -240,3 +240,10 @@ enum class PointerTrailRenderer(
     Deferred(R.string.pointerTrailRenderer_deferred),
     Eager(R.string.pointerTrailRenderer_eager),
 }
+
+enum class HapticFeedbackType(
+    @param:StringRes override val label: Int,
+) : Labeled {
+    Vibration(R.string.hapticFeedbackTypes_vibration),
+    Audio(R.string.hapticFeedbackTypes_audio),
+}

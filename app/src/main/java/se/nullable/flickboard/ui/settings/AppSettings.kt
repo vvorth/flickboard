@@ -656,6 +656,15 @@ object AppSettings {
         defaultValue = true,
     )
 
+    val hapticFeedbackTypes = SettingMeta.EnumList(
+        key = "hapticFeedbackTypes",
+        label = R.string.setting_hapticFeedbackTypes,
+        defaultValue = listOf(HapticFeedbackType.Vibration),
+        options = HapticFeedbackType.entries,
+        tryEnumValueOfT = ::tryEnumValueOf,
+        writePreviewSettings = {},
+    )
+
     val enableVisualFeedback = SettingMeta.Bool(
         key = "enableVisualFeedback",
         label = R.string.setting_enableVisualFeedback,
@@ -911,6 +920,7 @@ object AppSettings {
                 settings = listOf(
                     enableHapticFeedbackOnGestureStart,
                     enableHapticFeedbackOnGestureSuccess,
+                    hapticFeedbackTypes,
                     enableVisualFeedback,
                     visualFeedbackInvertColourScheme,
                     enablePointerTrail,

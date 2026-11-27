@@ -8,8 +8,12 @@ import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoundEffect
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.SoundEffect
 import androidx.core.content.getSystemService
+import se.nullable.flickboard.ui.settings.AppSettings
+import se.nullable.flickboard.ui.settings.HapticFeedbackType
 import se.nullable.flickboard.ui.settings.localAppSetting
 
 interface Haptics {
@@ -17,6 +21,19 @@ interface Haptics {
 
     companion object {
         val get: Haptics
+            @Composable
+            get() = run {
+                CombinedHaptics(
+                    localAppSetting(AppSettings.hapticFeedbackTypes).value.map {
+                        when (it) {
+                            HapticFeedbackType.Vibration -> getVibration
+                            HapticFeedbackType.Audio -> getAudio
+                        }
+                    },
+                )
+            }
+
+        private val getVibration: Haptics
             @Composable
             get() = run {
                 when {
@@ -35,6 +52,13 @@ interface Haptics {
                         }
                     }
                 }
+            }
+
+        private val getAudio: Haptics
+            @Composable
+            get() = run {
+                val soundEffect = LocalSoundEffect.current
+                remember(soundEffect) { SoundHaptics(soundEffect) }
             }
     }
 }
@@ -73,5 +97,17 @@ class AndroidCustomHaptics(context: Context, private val durationMs: Long) : Hap
 
     override fun vibrate(reason: HapticFeedbackReason) {
         vibrator.value?.vibrate(VibrationEffect.createOneShot(durationMs, 255))
+    }
+}
+
+class SoundHaptics(private val soundEffect: SoundEffect) : Haptics {
+    override fun vibrate(reason: HapticFeedbackReason) {
+        soundEffect.playClickSound()
+    }
+}
+
+data class CombinedHaptics(private val inner: List<Haptics>) : Haptics {
+    override fun vibrate(reason: HapticFeedbackReason) {
+        inner.forEach { it.vibrate(reason) }
     }
 }
