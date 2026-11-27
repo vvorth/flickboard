@@ -44,7 +44,7 @@ enum class HapticFeedbackReason {
     GestureSuccess,
 }
 
-// Keyboard tap haptic event is not supported by Compose 1.7.x, see #254
+// Gesture start haptic event is not supported by Compose 1.13.x, see #254
 //class ComposeHaptics(val hapticFeedback: HapticFeedback) : Haptics {
 //    override fun vibrate(reason: HapticFeedbackReason) {
 //        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
