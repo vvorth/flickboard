@@ -114,6 +114,7 @@ fun Keyboard(
         else -> remember { derivedStateOf { ActionClass.entries.toSet() } }
     }
     val enableHiddenActions = settingsCtx[AppSettings.enableHiddenActions].state
+    val alwaysShownCharacters = settingsCtx[AppSettings.alwaysShownCharacters].state
     val enableAdvancedModifiers = settingsCtx[AppSettings.enableAdvancedModifiers].state
     val modifierSettings = AppSettings.modifierSettings
     val enableToggleShowSymbols = settingsCtx[AppSettings.enableToggleShowSymbolsGesture].state
@@ -194,6 +195,7 @@ fun Keyboard(
             it.value.filterActions(
                 shownActionClasses = shownActionClasses.value,
                 enableHiddenActions = enableHiddenActions.value,
+                alwaysShownCharacters = alwaysShownCharacters.value,
             )
         }
     }

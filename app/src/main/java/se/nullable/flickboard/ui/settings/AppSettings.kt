@@ -330,6 +330,14 @@ object AppSettings {
         render = SettingMeta.FloatSlider.Companion::percentage,
     )
 
+    val alwaysShownCharacters = SettingMeta.Text(
+        key = "alwaysShownCharacters",
+        label = R.string.setting_alwaysShownCharacters,
+        defaultValue = "",
+        description = R.string.setting_alwaysShownCharacters_desc,
+        placeholder = "(none)",
+    )
+
     val enableToggleShowSymbolsGesture = SettingMeta.Bool(
         key = "enableToggleShowSymbolsGesture",
         label = R.string.setting_enableToggleShowSymbolsGesture,
@@ -871,6 +879,7 @@ object AppSettings {
                 settings = listOf(
                     showLetters,
                     showSymbols,
+                    alwaysShownCharacters,
                     symbolOpacity,
                     enableToggleShowSymbolsGesture,
                     showNumbers,

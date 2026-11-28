@@ -67,11 +67,16 @@ data class Layer(val keyRows: List<List<KeyM>>) {
     fun autoShift(locale: Locale): Layer =
         mapKeys { it.autoShift(locale) }
 
-    fun filterActions(shownActionClasses: Set<ActionClass>, enableHiddenActions: Boolean) =
+    fun filterActions(
+        shownActionClasses: Set<ActionClass>,
+        enableHiddenActions: Boolean,
+        alwaysShownCharacters: String = "",
+    ) =
         mapKeys {
             it.filterActions(
                 shownActionClasses = shownActionClasses,
                 enableHiddenActions = enableHiddenActions,
+                alwaysShownCharacters = alwaysShownCharacters,
             )
         }
 
@@ -120,10 +125,21 @@ data class KeyM(
             ?: emptyMap()),
     )
 
-    fun filterActions(shownActionClasses: Set<ActionClass>, enableHiddenActions: Boolean) =
+    /**
+     * @param alwaysShownCharacters Text actions whose character is contained in this string
+     * are always shown, even if their [ActionClass] is hidden.
+     */
+    fun filterActions(
+        shownActionClasses: Set<ActionClass>,
+        enableHiddenActions: Boolean,
+        alwaysShownCharacters: String = "",
+    ) =
         copy(
             actions = actions.mapNotNull { (direction, action) ->
-                val isShown = shownActionClasses.contains(action.actionClass)
+                val isShown = shownActionClasses.contains(action.actionClass) ||
+                        (action is Action.Text
+                                && action.character.isNotBlank()
+                                && alwaysShownCharacters.contains(action.character))
                 when {
                     isShown -> direction to action
                     enableHiddenActions -> direction to action.withHidden(true)
