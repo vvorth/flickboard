@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import se.nullable.flickboard.InputSession
 import se.nullable.flickboard.R
 import se.nullable.flickboard.model.Action
 import se.nullable.flickboard.model.ActionClass
@@ -80,6 +81,7 @@ fun Keyboard(
     modifier: Modifier = Modifier,
     enterActionOverride: EnterActionOverride? = null,
     onModifierStateUpdated: (ModifierState) -> Unit = {},
+    autoCapitalizeRequest: InputSession.AutoCapitalizeRequest? = null,
     showAllModifiers: Boolean = false,
     overrideEnabledLayers: EnabledLayers? = null,
     allowFastActions: Boolean = true,
@@ -126,6 +128,26 @@ fun Keyboard(
     var modifierState: ModifierState by remember { mutableStateOf(ModifierState()) }
     LaunchedEffect(modifierState) {
         onModifierStateUpdated(modifierState)
+    }
+    // Whether the current shift state was applied by auto-capitalization (rather than by the user),
+    // and should be reverted if the editor no longer wants capitalization.
+    var isAutoShifted by remember { mutableStateOf(false) }
+    LaunchedEffect(autoCapitalizeRequest) {
+        val request = autoCapitalizeRequest ?: return@LaunchedEffect
+        when {
+            request.active
+                    && modifierState.shift == ShiftState.Normal
+                    // ctrl+shift+X is a different shortcut than ctrl+X, don't mess with that
+                    && !modifierState.ctrl && !modifierState.alt && !modifierState.select -> {
+                modifierState = modifierState.copy(shift = ShiftState.Shift)
+                isAutoShifted = true
+            }
+
+            !request.active && isAutoShifted && modifierState.shift == ShiftState.Shift -> {
+                modifierState = modifierState.copy(shift = ShiftState.Normal)
+                isAutoShifted = false
+            }
+        }
     }
     val keyboardState = KeyboardState(
         modifiers = modifierState.takeUnless { showAllModifiers },
@@ -365,6 +387,7 @@ fun Keyboard(
                                 key,
                                 onAction = onAction?.let { wrappedOnAction ->
                                     { action, key, gesture ->
+                                        val oldShift = modifierState.shift
                                         modifierState = when (action) {
                                             is Action.ToggleShift -> modifierState.copy(shift = action.state)
                                             Action.ToggleCtrl -> modifierState.copy(ctrl = !modifierState.ctrl)
@@ -377,6 +400,10 @@ fun Keyboard(
                                                 action.isHiddenAction -> modifierState
                                                 else -> modifierState.next(modifierSettings)
                                             }
+                                        }
+                                        if (action is Action.ToggleShift || modifierState.shift != oldShift) {
+                                            // Shift was consumed or changed by the user
+                                            isAutoShifted = false
                                         }
                                         wrappedOnAction.onAction(action, key, gesture)
                                     }
@@ -413,6 +440,7 @@ fun ConfiguredKeyboard(
     modifier: Modifier = Modifier,
     enterActionOverride: EnterActionOverride? = null,
     onModifierStateUpdated: (ModifierState) -> Unit = {},
+    autoCapitalizeRequest: InputSession.AutoCapitalizeRequest? = null,
     overrideEnabledLayers: EnabledLayers? = null,
     allowFastActions: Boolean = true,
     allowHideSettings: Boolean = true,
@@ -428,6 +456,7 @@ fun ConfiguredKeyboard(
         modifier = modifier,
         enterActionOverride = enterActionOverride,
         onModifierStateUpdated = onModifierStateUpdated,
+        autoCapitalizeRequest = autoCapitalizeRequest,
         overrideEnabledLayers = overrideEnabledLayers,
         allowFastActions = allowFastActions,
         allowHideSettings = allowHideSettings,

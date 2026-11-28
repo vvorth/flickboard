@@ -516,6 +516,13 @@ object AppSettings {
         @Composable
         get() = ModifierSettings(stickyModifiers = localAppSetting(stickyModifiers))
 
+    val autoCapitalize = SettingMeta.Bool(
+        key = "autoCapitalize",
+        label = R.string.setting_autoCapitalize,
+        description = R.string.setting_autoCapitalize_desc,
+        defaultValue = false,
+    )
+
     val periodOnDoubleSpace = SettingMeta.Bool(
         key = "periodOnDoubleSpace",
         label = R.string.setting_periodOnDoubleSpace,
@@ -907,6 +914,7 @@ object AppSettings {
                     longSwipeThreshold,
                     enableAdvancedModifiers,
                     stickyModifiers,
+                    autoCapitalize,
                     periodOnDoubleSpace,
                     clockwiseCircleBehaviour,
                     counterClockwiseCircleBehaviour,

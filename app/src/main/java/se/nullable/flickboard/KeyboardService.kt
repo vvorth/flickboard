@@ -444,6 +444,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
                                                                     ?.let(FieldType::fromEditorInfo)
                                                                     ?: FieldType.Regular,
                                                                 onModifierStateUpdated = inputSession::updateModifierState,
+                                                                autoCapitalizeRequest = inputSession.autoCapitalizeRequest.value,
                                                                 enterActionOverride = inputSession.editorInfo?.let { editorInfo ->
                                                                     EnterActionOverride(
                                                                         mode = EnterActionOverride.Mode.fromEditorInfo(
@@ -530,6 +531,28 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     override fun onUpdateCursorAnchorInfo(cursorAnchorInfo: CursorAnchorInfo?) {
         super.onUpdateCursorAnchorInfo(cursorAnchorInfo)
         baseInputSession?.updateCursorAnchorInfo(cursorAnchorInfo)
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(
+            oldSelStart,
+            oldSelEnd,
+            newSelStart,
+            newSelEnd,
+            candidatesStart,
+            candidatesEnd,
+        )
+        // Catches cursor movements and edits not made by us (tapping in the text, app-side
+        // clearing after sending a message, etc), even in apps that don't support
+        // requestCursorUpdates.
+        baseInputSession?.refreshAutoCapitalize()
     }
 
     override fun onCreate() {

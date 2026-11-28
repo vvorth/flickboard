@@ -95,6 +95,8 @@
     <string name="setting_enableAdvancedModifiers_desc">Allows ctrl and alt modifiers to be toggled by swiping diagonally from space</string>
     <string name="setting_stickyModifiers">Sticky modifiers</string>
     <string name="setting_stickyModifiers_desc">When disabled, ctrl and alt modifiers are automatically cleared after typing a letter. When enabled, they must be cleared manually.</string>
+    <string name="setting_autoCapitalize">Auto-capitalize</string>
+    <string name="setting_autoCapitalize_desc">Automatically shift at the start of sentences, in text fields that request it</string>
     <string name="setting_periodOnDoubleSpace">Period on double space</string>
     <string name="setting_periodOnDoubleSpace_desc">Convert \"  \" into \". \"</string>
     <string name="setting_digitOnClockwiseCircle" translatable="false">Type digit on clockwise circle</string>

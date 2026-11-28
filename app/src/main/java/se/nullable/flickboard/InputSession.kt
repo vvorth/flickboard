@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
+import android.text.InputType
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.View
@@ -14,6 +15,9 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +66,62 @@ class InputSession(
     }
 
     private val keycodeMapper = AndroidKeycodeMapper()
+
+    /**
+     * Whether the editor currently wants the next character to be capitalized.
+     *
+     * A new instance is emitted every time the state is re-evaluated after a text-modifying
+     * action (even if [active] didn't change), so that consumers can re-apply auto-shift after
+     * it has been consumed (for example, typing two spaces after a period).
+     */
+    class AutoCapitalizeRequest(val active: Boolean)
+
+    private val _autoCapitalizeRequest = mutableStateOf<AutoCapitalizeRequest?>(null)
+    val autoCapitalizeRequest: State<AutoCapitalizeRequest?> get() = _autoCapitalizeRequest
+
+    /** Mirrors [AppSettings.autoCapitalize], updated by [actionHandler]. */
+    private var autoCapitalizeEnabled = false
+
+    /**
+     * Asks the editor whether the text at the cursor should be capitalized.
+     *
+     * This uses the editor's own capitalization flags ([InputType.TYPE_TEXT_FLAG_CAP_SENTENCES]
+     * and friends), so fields that don't want capitalization (passwords, emails, URLs, code
+     * editors, terminals, ...) are left alone. The sentence rules themselves are Android's
+     * standard ones ([android.text.TextUtils.getCapsMode]): start of text/paragraph, and after
+     * `.`/`?`/`!` followed by whitespace (skipping quotes and brackets, ignoring abbreviations
+     * like "e.g.").
+     */
+    private fun editorWantsCaps(): Boolean {
+        if (!autoCapitalizeEnabled) return false
+        val inputType = editorInfo?.inputType ?: return false
+        // The CAP flags overlap with other flags for non-text classes (such as TYPE_NUMBER_FLAG_SIGNED)
+        if (inputType and InputType.TYPE_MASK_CLASS != InputType.TYPE_CLASS_TEXT) return false
+        val capFlags = inputType and (InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+                or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        if (capFlags == 0) return false
+        // Don't try to be clever about selections, editing them replaces the selected text anyway
+        if (selectionSize() == SelectionSize.NonEmpty) return false
+        return try {
+            inputConnection.getCursorCapsMode(capFlags) != 0
+        } catch (_: Exception) {
+            // Some editors throw when they're being torn down
+            false
+        }
+    }
+
+    /**
+     * Re-evaluates [autoCapitalizeRequest].
+     *
+     * @param force Emit a new request even if the state didn't change.
+     */
+    fun refreshAutoCapitalize(force: Boolean = false) {
+        val active = editorWantsCaps()
+        if (force || _autoCapitalizeRequest.value?.active != active) {
+            _autoCapitalizeRequest.value = AutoCapitalizeRequest(active)
+        }
+    }
 
     // Not available in all apps, use selection (or, preferably, the helpers)
     // instead of accessing directly
@@ -212,6 +272,13 @@ class InputSession(
         val settingsCtx = LocalSettingsContext.current
         val periodOnDoubleSpace = settingsCtx[AppSettings.periodOnDoubleSpace].state
         val disabledDeadkeys = settingsCtx[AppSettings.disabledDeadkeys].state
+        val autoCapitalize = settingsCtx[AppSettings.autoCapitalize].state
+        SideEffect {
+            if (autoCapitalizeEnabled != autoCapitalize.value) {
+                autoCapitalizeEnabled = autoCapitalize.value
+                refreshAutoCapitalize(force = true)
+            }
+        }
         val displayLimits = LocalDisplayLimits.current
         val zalgoDb = LocalZalgoDatabase.current
 
@@ -789,6 +856,14 @@ class InputSession(
                     }
                 }
             }
+            when (action) {
+                // Modifier toggles don't change the text, and re-requesting auto-shift here
+                // would override the user manually turning shift off.
+                is Action.ToggleShift, Action.TransientShift, Action.ToggleCtrl, Action.ToggleAlt,
+                Action.ToggleZalgo, Action.ToggleSelect, Action.BeginFastAction -> {}
+
+                else -> refreshAutoCapitalize(force = true)
+            }
             actionSuccessful
         }
     }
@@ -857,6 +932,7 @@ class InputSession(
         if (cursorAnchorInfo?.selectionStart != lastTyped?.position) {
             lastTyped = null
         }
+        refreshAutoCapitalize()
     }
 
     /**
