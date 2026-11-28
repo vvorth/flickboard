@@ -20,3 +20,5 @@ local.properties
 /fastlane/report.xml
 /fastlane/metadata/android/screenshots.html
 tmp
+/signing
+/dist

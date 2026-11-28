@@ -12,7 +12,10 @@ plugins {
     alias(libs.plugins.flickboard.dependencycollector)
 }
 
-val keystorePropertiesFile = rootProject.file("../flickboard.keystore.properties")
+// Prefer a repo-local (gitignored) signing config, used for the vvorth fork's builds
+val keystorePropertiesFile = rootProject.file("signing/keystore.properties")
+    .takeIf { it.exists() }
+    ?: rootProject.file("../flickboard.keystore.properties")
 val keystoreProperties = keystorePropertiesFile
     .takeIf { it.exists() }
     ?.let { propFile ->
@@ -95,6 +98,11 @@ android {
         }
         create("beta") {
             dimension = "purpose"
+        }
+        // Fork build that can be installed alongside the upstream FlickBoard
+        create("vvorth") {
+            dimension = "purpose"
+            applicationId = "vvorth.flickboard"
         }
         create("screengrab") {
             dimension = "purpose"
