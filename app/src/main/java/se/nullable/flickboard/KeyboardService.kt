@@ -76,6 +76,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.setViewTreeNavigationEventDispatcherOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
@@ -96,10 +99,11 @@ import se.nullable.flickboard.ui.settings.EnabledLayers
 import se.nullable.flickboard.ui.settings.SettingsContext
 import se.nullable.flickboard.ui.theme.LocalKeyboardTheme
 import se.nullable.flickboard.ui.util.isEmulator
+import se.nullable.flickboard.util.OnBackPressedNavigationEventInput
 import se.nullable.flickboard.util.onBackPressedDispatcherWrapperCallback
 
 class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner,
-    SavedStateRegistryOwner, OnBackPressedDispatcherOwner {
+    SavedStateRegistryOwner, OnBackPressedDispatcherOwner, NavigationEventDispatcherOwner {
     private val lifecycleRegistry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle = lifecycleRegistry
 
@@ -217,6 +221,7 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
             decorView.setViewTreeSavedStateRegistryOwner(this)
             decorView.setViewTreeViewModelStoreOwner(this)
             decorView.setViewTreeOnBackPressedDispatcherOwner(this)
+            decorView.setViewTreeNavigationEventDispatcherOwner(this)
         }
         return ComposeView(this).also { view ->
             view.setContent {
@@ -513,6 +518,14 @@ class KeyboardService : InputMethodService(), LifecycleOwner, ViewModelStoreOwne
     }
 
     override val onBackPressedDispatcher: OnBackPressedDispatcher = OnBackPressedDispatcher()
+
+    // NavHost (since Navigation 2.10) requires a NavigationEventDispatcherOwner, and crashes the
+    // keyboard without one. All system back events still arrive through onBackPressedDispatcher
+    // (see onCreate), so they're forwarded from there.
+    override val navigationEventDispatcher: NavigationEventDispatcher =
+        NavigationEventDispatcher().also {
+            it.addInput(OnBackPressedNavigationEventInput(onBackPressedDispatcher))
+        }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private val onBackInvokedDispatcherWrapper = lazy {

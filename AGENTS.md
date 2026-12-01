@@ -48,3 +48,4 @@ Flavors (dimension `purpose`): `plain` (upstream default), `beta`, `vvorth`, `sc
 - `signing/` (keystore and passwords) and `dist/` are gitignored. Never print their contents and never commit them.
 - Large files (`model/KeyM.kt` ~1000 lines, `ui/settings/AppSettings.kt` ~1000, `InputSession.kt` ~960): grep them, then read line ranges.
 - A new user-facing string goes in `values/strings.xml` only.
+- `KeyboardService` is not an Activity, so it has to provide the owners that Compose and AndroidX look up (lifecycle, saved state, view model store, back, and navigation event; see `onCreateInputView`). After a dependency bump, test the keyboard itself, not only the settings app: a missing owner crashes only the IME.
