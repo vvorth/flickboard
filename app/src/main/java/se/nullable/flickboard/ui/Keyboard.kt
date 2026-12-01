@@ -217,7 +217,12 @@ fun Keyboard(
             it.value.filterActions(
                 shownActionClasses = shownActionClasses.value,
                 enableHiddenActions = enableHiddenActions.value,
-                alwaysShownCharacters = alwaysShownCharacters.value,
+                // They're meant to stand in for hidden symbols next to the letters, so they
+                // disappear too when letters are hidden ("hide everything").
+                alwaysShownCharacters = when {
+                    ActionClass.Letter in shownActionClasses.value -> alwaysShownCharacters.value
+                    else -> ""
+                },
             )
         }
     }

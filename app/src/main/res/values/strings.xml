@@ -66,7 +66,7 @@
     <string name="setting_showSymbols">Show symbols</string>
     <string name="setting_showSymbols_desc">Can also be toggled by swiping up-then-down from spacebar</string>
     <string name="setting_alwaysShownCharacters">Always shown characters</string>
-    <string name="setting_alwaysShownCharacters_desc">Characters that stay visible even while symbols (or letters/numbers) are hidden, for example: .,?!\'</string>
+    <string name="setting_alwaysShownCharacters_desc">Characters that stay visible while symbols are hidden, for example: .,?!\'. Hiding letters hides these too.</string>
     <string name="setting_symbolOpacity">Symbol opacity</string>
     <string name="setting_enableToggleShowSymbolsGesture">Enable toggle show symbols/letters gestures</string>
     <string name="setting_showNumbers">Show numbers</string>
